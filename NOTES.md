@@ -7,4 +7,4 @@
 ## Next Saturday Start Here
 - [ ] Dataset chosen:
 - [ ] Historical vs. Live feature split:
-- [ ] Canvas baseline MAE:
+- [ ] Canvas baseline MAE: 3.076
