@@ -10,3 +10,4 @@ Requires-Dist: boto3>=1.34.0
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0.0; extra == "dev"
 Requires-Dist: ruff>=0.4.0; extra == "dev"
+Requires-Dist: pyarrow>=15.0.0; extra == "dev"
