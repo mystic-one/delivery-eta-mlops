@@ -12,3 +12,6 @@ data/processed/
 mlruns/
 creds/
 .vscode/
+mlflow.db
+mlflow.db-*
+*.egg-info/

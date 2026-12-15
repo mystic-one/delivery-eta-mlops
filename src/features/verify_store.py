@@ -46,5 +46,6 @@ def main():
     print(f"P50 latency: {p50} ms")
     print(f"P95 latency: {p95} ms")
 
+
 if __name__ == "__main__":
     main()

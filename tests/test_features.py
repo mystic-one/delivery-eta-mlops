@@ -8,13 +8,15 @@ from src.features.ingest import (
 
 
 def test_compute_restaurant_features():
-    df = pd.DataFrame({
-        "restaurant_id": ["REST_12.312_77.607", "REST_12.312_77.607"],
-        "Time_Orderd": ["23:55:00", "12:00:00"],      # rollover: 23:55 -> 00:10 = 15.0 min
-        "Time_Order_picked": ["00:10:00", "12:05:00"],  # normal: 12:00 -> 12:05 = 5.0 min
-        "multiple_deliveries": [1, 0],
-        "ID": ["ID_1", "ID_2"],
-    })
+    df = pd.DataFrame(
+        {
+            "restaurant_id": ["REST_12.312_77.607", "REST_12.312_77.607"],
+            "Time_Orderd": ["23:55:00", "12:00:00"],  # rollover: 23:55 -> 00:10 = 15.0 min
+            "Time_Order_picked": ["00:10:00", "12:05:00"],  # normal: 12:00 -> 12:05 = 5.0 min
+            "multiple_deliveries": [1, 0],
+            "ID": ["ID_1", "ID_2"],
+        }
+    )
 
     result = compute_restaurant_features(df, event_time="2026-12-05T12:00:00Z")
 
@@ -27,14 +29,16 @@ def test_compute_restaurant_features():
 
 
 def test_compute_driver_features():
-    df = pd.DataFrame({
-        "Delivery_person_ID": ["ID_1", "ID_1"],
-        "Delivery_person_Ratings": [4.0, 5.0],      # normal: 4 and 5 ratings
-        "Delivery_person_Age": [35, 36],
-        "Vehicle_condition": [2, 3],
-        "ID": ["ID_1", "ID_2"],
-        "multiple_deliveries": [1, 0]
-    })
+    df = pd.DataFrame(
+        {
+            "Delivery_person_ID": ["ID_1", "ID_1"],
+            "Delivery_person_Ratings": [4.0, 5.0],  # normal: 4 and 5 ratings
+            "Delivery_person_Age": [35, 36],
+            "Vehicle_condition": [2, 3],
+            "ID": ["ID_1", "ID_2"],
+            "multiple_deliveries": [1, 0],
+        }
+    )
 
     result = compute_driver_features(df, event_time="2026-12-05T12:00:00Z")
 

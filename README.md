@@ -4,4 +4,4 @@ End-to-end MLOps system predicting `actual_delivery_time_minutes` using SageMake
 
 ## Baseline Benchmarks
 - **SageMaker Canvas Quick Build MAE:** 3.076
-- **Optuna + MLflow `@champion` MAE:** _TBD (12/12/2026)_
+- **Optuna + MLflow `@champion` MAE:** 2.9976

@@ -7,6 +7,13 @@ import pandas as pd
 LIVE_COLS = [
     "restaurant_id",
     "Delivery_person_ID",
+    "Delivery_person_Age",
+    "Delivery_person_Ratings",
+    "Vehicle_condition",
+    "Restaurant_latitude",
+    "Restaurant_longitude",
+    "Delivery_location_latitude",
+    "Delivery_location_longitude",
     "distance_km",
     "Weatherconditions",
     "Road_traffic_density",
@@ -15,12 +22,13 @@ LIVE_COLS = [
     "multiple_deliveries",
     "Festival",
     "City",
+    "Order_Date",
+    "Time_Orderd",
     "Time_taken_min",
 ]
 
-def load_offline_feature_group(
-    sm_client, s3_client, fg_name: str, key_col: str
-) -> pd.DataFrame:
+
+def load_offline_feature_group(sm_client, s3_client, fg_name: str, key_col: str) -> pd.DataFrame:
     desc = sm_client.describe_feature_group(FeatureGroupName=fg_name)
     s3_uri = desc["OfflineStoreConfig"]["S3StorageConfig"]["ResolvedOutputS3Uri"]
     bucket, prefix = s3_uri.replace("s3://", "").split("/", 1)
@@ -61,7 +69,12 @@ def main():
 
     root_dir = Path(__file__).parents[2]
     df = pd.read_csv(root_dir / "data" / "processed" / "clean_delivery_data.csv")
-    training_df = df[LIVE_COLS]
+    training_df = df[LIVE_COLS].copy()
+    order_td = pd.to_timedelta(training_df["Time_Orderd"].str.strip())
+    training_df["order_hour"] = order_td.dt.components["hours"]
+    order_dt = pd.to_datetime(training_df["Order_Date"].str.strip(), dayfirst=True)
+    training_df["order_dayofweek"] = order_dt.dt.dayofweek
+    training_df = training_df.drop(columns=["Time_Orderd", "Order_Date"])
 
     training_df = training_df.merge(restaurant_df, on="restaurant_id", how="left")
     training_df = training_df.merge(
@@ -82,7 +95,6 @@ def main():
         f"Training dataset created with {training_df.shape[0]} rows and "
         f"{training_df.shape[1]} columns"
     )
-
 
 
 if __name__ == "__main__":

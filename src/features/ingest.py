@@ -6,10 +6,7 @@ import boto3
 import pandas as pd
 
 
-def compute_restaurant_features(
-    df: pd.DataFrame,
-    event_time: str | None = None
-) -> pd.DataFrame:
+def compute_restaurant_features(df: pd.DataFrame, event_time: str | None = None) -> pd.DataFrame:
     if event_time is None:
         event_time = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -19,38 +16,50 @@ def compute_restaurant_features(
     prep_min = prep_min.where(prep_min >= 0, prep_min + 1440.0)
     df["prep_min"] = prep_min
 
-    restaurant_features = df.groupby("restaurant_id").agg(
-        restaurant_avg_prep_time_min=("prep_min", lambda x: round(x.mean(), 2)),
-        restaurant_order_count=("ID", "count"),
-        restaurant_multi_delivery_rate=("multiple_deliveries", lambda x: round((x > 0).mean(), 4))
-    ).reset_index()
+    restaurant_features = (
+        df.groupby("restaurant_id")
+        .agg(
+            restaurant_avg_prep_time_min=("prep_min", lambda x: round(x.mean(), 2)),
+            restaurant_order_count=("ID", "count"),
+            restaurant_multi_delivery_rate=(
+                "multiple_deliveries",
+                lambda x: round((x > 0).mean(), 4),
+            ),
+        )
+        .reset_index()
+    )
     restaurant_features["event_time"] = event_time
     print(f"Computed restaurant features for {len(restaurant_features)} restaurants.")
     return restaurant_features
 
-def compute_driver_features(
-        df: pd.DataFrame,
-        event_time: str | None = None
-) -> pd.DataFrame:
+
+def compute_driver_features(df: pd.DataFrame, event_time: str | None = None) -> pd.DataFrame:
     if event_time is None:
         event_time = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    driver_features = df.groupby("Delivery_person_ID").agg(
-        driver_avg_rating=("Delivery_person_Ratings", lambda x: round(x.mean(), 2)),
-        driver_age=("Delivery_person_Age", lambda x: int(x.max())),
-        driver_vehicle_condition=("Vehicle_condition", lambda x: int(x.iloc[-1])),
-        driver_total_orders=("ID", "count"),
-        driver_multi_delivery_rate=("multiple_deliveries", lambda x: round((x > 0).mean(), 4))
-    ).reset_index().rename(columns={"Delivery_person_ID": "delivery_person_id"})
+    driver_features = (
+        df.groupby("Delivery_person_ID")
+        .agg(
+            driver_avg_rating=("Delivery_person_Ratings", lambda x: round(x.mean(), 2)),
+            driver_age=("Delivery_person_Age", lambda x: int(x.max())),
+            driver_vehicle_condition=("Vehicle_condition", lambda x: int(x.iloc[-1])),
+            driver_total_orders=("ID", "count"),
+            driver_multi_delivery_rate=("multiple_deliveries", lambda x: round((x > 0).mean(), 4)),
+        )
+        .reset_index()
+        .rename(columns={"Delivery_person_ID": "delivery_person_id"})
+    )
     driver_features["event_time"] = event_time
     print(f"Computed driver features for {len(driver_features)} drivers.")
     return driver_features
+
 
 def to_feature_record(row: dict) -> list[dict[str, str]]:
     return [
         {"FeatureName": str(f_name), "ValueAsString": str(f_value)}
         for f_name, f_value in row.items()
     ]
+
 
 def ingest_dataframe(
     fs_client,

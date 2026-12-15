@@ -12,5 +12,14 @@
 - Verified Online Store `get_record` latency: ~173–181 ms p50/p95 from Pune → `ap-southeast-2` (~15–25 ms in-region).
 - Built offline training set `data/processed/training_dataset.parquet` (37,918 rows × 19 cols, 0 nulls) and passed all unit tests + Ruff.
 
-## Next Saturday Start Here
-- Load `data/processed/training_dataset.parquet` for Saturday 3: Optuna hyperparameter tuning (50+ trials across LightGBM/XGBoost/CatBoost), MLflow tracking with `infer_signature` + Git SHA tags, and registering the `@champion` model.
+## Tuesday, 15 Dec 2026
+
+- Tracking URI: sqlite:///mlflow.db
+- Artifacts path: s3://delivery-eta-mlops-prathamesh/mlflow-artifacts/
+- Registered model: models:/delivery-eta-model@champion
+- Benchmark Metrics:
+    - Holdout MAE = 2.9936 min
+    - Holdout RMSE = 3.7156 min
+
+##  Saturday 19 Dec 2026
+- Build modular FastAPI service (api/) loading models:/delivery-eta-model@champion + fetching online features from restaurant_feature_group and driver_feature_group with cold-start fallbacks, packaged in a multi-stage non-root Docker image.
