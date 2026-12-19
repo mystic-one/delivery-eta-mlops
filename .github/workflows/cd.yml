@@ -1,4 +1,4 @@
-name: Build and Push ECR Image
+name: Build, Push & Deploy to ECS
 
 on:
   push:
@@ -8,8 +8,10 @@ on:
       - 'api/**'
       - 'Dockerfile'
       - 'requirements-serve.txt'
-      - '.github/workflows/build-ecr.yml'
+      - '.github/workflows/cd.yml'
       - '.dockerignore'
+      - 'deploy/ecs-task-definition.json'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
@@ -19,10 +21,39 @@ env:
   AWS_REGION: ap-southeast-2
   ECR_REPOSITORY: delivery-eta-api
   MODEL_S3_URI: s3://delivery-eta-mlops-prathamesh/models/champion/model.skops
+  ECS_CLUSTER: delivery-eta-cluster
+  ECS_SERVICE: delivery-eta-service
+  ECS_TASK_DEFINITION: deploy/ecs-task-definition.json
+  CONTAINER_NAME: delivery-eta-api
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+          cache: 'pip'
+
+      - name: Install project and dev tools
+        run: |
+          python -m pip install --upgrade pip && pip install -e ".[dev]"
+      
+      - name: Run lint
+        run: |
+          ruff check .
+
+      - name: Run tests
+        run: |
+          pytest -v
+
   build-and-push:
     name: Build and Push ECR Image
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -46,7 +77,7 @@ jobs:
       
       - name: Build and Inspect image
         run: |
-          docker build -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }} -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest .
+          docker build --provenance=false -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }} -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest .
           docker images
 
       - name: Smoke-test container offline
@@ -103,3 +134,20 @@ jobs:
         run: |
           docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
           docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+      
+      - name: Render task definition
+        id: render-task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: ${{ env.ECS_TASK_DEFINITION }}
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Deploy to Amazon ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          task-definition: ${{ steps.render-task-def.outputs.task-definition }}
+          wait-for-service-stability: true
+          wait-max-delay-seconds: 15

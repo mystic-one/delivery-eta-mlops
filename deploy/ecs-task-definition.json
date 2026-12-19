@@ -1,0 +1,41 @@
+{
+  "family": "delivery-eta-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::931110359068:role/DeliveryEtaEcsExecutionRole",
+  "taskRoleArn": "arn:aws:iam::931110359068:role/DeliveryEtaEcsTaskRole",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "delivery-eta-api",
+      "image": "931110359068.dkr.ecr.ap-southeast-2.amazonaws.com/delivery-eta-api:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "hostPort": 8000,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "environment": [
+        { "name": "AWS_REGION", "value": "ap-southeast-2" },
+        { "name": "MODEL_PATH", "value": "/app/artifacts/champion/model.skops" },
+        { "name": "MODEL_VERSION", "value": "1" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/delivery-eta-api",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
