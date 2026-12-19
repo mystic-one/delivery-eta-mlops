@@ -27,5 +27,13 @@
 - ECR URI: https://931110359068.dkr.ecr.ap-southeast-2.amazonaws.com/delivery-eta-api
 - Image sizes: 189 MB compressed, 808 MB uncompressed
 
-## next
-deploy to ECS Fargate (0.25 vCPU / 0.5 GB RAM, public subnet + public IP, least-privilege Task Role for sagemaker:GetRecord + CloudWatch Logs) and split CI/CD into ci.yml (PR lint + pytest) and cd.yml (main branch build + ECS deploy).
+## Saturday 19 Dec 2026S
+- Deployed `delivery-eta-api` to **AWS ECS Fargate** (`delivery-eta-cluster` / `delivery-eta-service`, `0.25 vCPU / 0.5 GB`, public subnet + public IP, Security Group port `8000`, CloudWatch `/ecs/delivery-eta-api` with 7-day retention).
+- Verified live SageMaker Feature Store lookups (`used_restaurant_fallback: False`, `used_driver_fallback: False`) at **165.8 ms cold / 22.02 ms warm** in-region (`ap-southeast-2`).
+- Added GitOps task definition (`deploy/ecs-task-definition.json`) and split GitHub Actions into `ci.yml` (PR `ruff` + `pytest`) and `cd.yml` (`test` gate → `--provenance=false` ECR build/smoke-test/push → ECS deploy with `wait-for-service-stability: true`).
+- Verified full PR → merge → ECS Revision 2 rollout, then scaled ECS Desired tasks back to `0` ($0/hr idle).
+
+## Next Start Here (Final Sprint)
+- Scale ECS Desired tasks back to `1` temporarily for live testing and recording.
+- Build 2-tab **Streamlit** app (`app/app.py`: Live Order Simulator + System/Benchmarks tab) and deploy free on Streamlit Community Cloud.
+- Create Excalidraw architecture diagram, record 2–3 min walkthrough demo video, finalize `README.md`, and scale ECS Desired tasks back to `0`.
