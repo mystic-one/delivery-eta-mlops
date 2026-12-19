@@ -22,4 +22,10 @@
     - Holdout RMSE = 3.7156 min
 
 ##  Saturday 19 Dec 2026
-- Build modular FastAPI service (api/) loading models:/delivery-eta-model@champion + fetching online features from restaurant_feature_group and driver_feature_group with cold-start fallbacks, packaged in a multi-stage non-root Docker image.
+- Predict Cold latency: ~ 1800 ms
+- Predict Warm latency: ~ 400 ms
+- ECR URI: https://931110359068.dkr.ecr.ap-southeast-2.amazonaws.com/delivery-eta-api
+- Image sizes: 189 MB compressed, 808 MB uncompressed
+
+## next
+deploy to ECS Fargate (0.25 vCPU / 0.5 GB RAM, public subnet + public IP, least-privilege Task Role for sagemaker:GetRecord + CloudWatch Logs) and split CI/CD into ci.yml (PR lint + pytest) and cd.yml (main branch build + ECS deploy).
