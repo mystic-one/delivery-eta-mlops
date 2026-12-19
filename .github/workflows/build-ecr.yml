@@ -1,0 +1,105 @@
+name: Build and Push ECR Image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'api/**'
+      - 'Dockerfile'
+      - 'requirements-serve.txt'
+      - '.github/workflows/build-ecr.yml'
+      - '.dockerignore'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPOSITORY: delivery-eta-api
+  MODEL_S3_URI: s3://delivery-eta-mlops-prathamesh/models/champion/model.skops
+
+jobs:
+  build-and-push:
+    name: Build and Push ECR Image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+      - name: Fetch @champion model
+        run: |
+          mkdir -p artifacts/champion
+          aws s3 cp ${{ env.MODEL_S3_URI }} artifacts/champion/model.skops
+      
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+        id: login-ecr
+      
+      - name: Build and Inspect image
+        run: |
+          docker build -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }} -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest .
+          docker images
+
+      - name: Smoke-test container offline
+        run: |
+          docker run -d --name eta-smoke -p 8000:8000 ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:8000/health > /dev/null; then
+              echo "Container is healthy."
+              break
+            fi
+            sleep 2
+          done
+          HEALTH=$(curl -sf http://127.0.0.1:8000/health)
+          echo "$HEALTH"
+          echo "$HEALTH" | grep -q '"model_loaded":true'
+
+          PRED=$(curl -sf -X POST http://127.0.0.1:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{
+              "restaurant_id": "UNKNOWN_REST",
+              "delivery_person_id": "UNKNOWN_DRIVER",
+              "restaurant_latitude": 22.745,
+              "restaurant_longitude": 75.892,
+              "delivery_location_latitude": 22.765,
+              "delivery_location_longitude": 75.912,
+              "distance_km": 3.02,
+              "multiple_deliveries": 1,
+              "order_hour": 19,
+              "order_dayofweek": 5,
+              "weather_conditions": "Sunny",
+              "road_traffic_density": "High",
+              "type_of_order": "Meal",
+              "type_of_vehicle": "motorcycle",
+              "festival": "No",
+              "city": "Urban"
+            }')
+          echo "$PRED"
+          echo "$PRED" | grep -q '"used_restaurant_fallback":true'
+          echo "$PRED" | grep -q '"used_driver_fallback":true'
+          docker exec eta-smoke whoami
+      
+      - name: Show logs of failed container
+        if: failure()
+        run: |
+          docker logs eta-smoke || true
+      
+      - name: Cleanup
+        if: always()
+        run: |
+          docker rm -f eta-smoke || true
+      
+      - name: Push image to Amazon ECR
+        run: |
+          docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          docker push ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
