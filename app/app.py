@@ -100,21 +100,45 @@ with tab1:
         c1, c2, c3 = st.columns(3)
         with c1:
             delivery_person_id = st.text_input("Delivery Person ID", value=d["delivery_person_id"])
-            weather = st.selectbox("Weather", WEATHER_OPTIONS, index=WEATHER_OPTIONS.index(d["weather_conditions"]))
-            traffic = st.selectbox("Road Traffic", TRAFFIC_OPTIONS, index=TRAFFIC_OPTIONS.index(d["road_traffic_density"]))
+            weather = st.selectbox(
+                "Weather", WEATHER_OPTIONS, index=WEATHER_OPTIONS.index(d["weather_conditions"])
+            )
+            traffic = st.selectbox(
+                "Road Traffic",
+                TRAFFIC_OPTIONS,
+                index=TRAFFIC_OPTIONS.index(d["road_traffic_density"]),
+            )
             city = st.selectbox("City", CITY_OPTIONS, index=CITY_OPTIONS.index(d["city"]))
         with c2:
-            rest_lat = st.number_input("Restaurant Lat", value=d["restaurant_latitude"], format="%.4f")
-            rest_lon = st.number_input("Restaurant Lon", value=d["restaurant_longitude"], format="%.4f")
-            del_lat = st.number_input("Delivery Lat", value=d["delivery_location_latitude"], format="%.4f")
-            del_lon = st.number_input("Delivery Lon", value=d["delivery_location_longitude"], format="%.4f")
+            rest_lat = st.number_input(
+                "Restaurant Lat", value=d["restaurant_latitude"], format="%.4f"
+            )
+            rest_lon = st.number_input(
+                "Restaurant Lon", value=d["restaurant_longitude"], format="%.4f"
+            )
+            del_lat = st.number_input(
+                "Delivery Lat", value=d["delivery_location_latitude"], format="%.4f"
+            )
+            del_lon = st.number_input(
+                "Delivery Lon", value=d["delivery_location_longitude"], format="%.4f"
+            )
         with c3:
-            order_type = st.selectbox("Order Type", ORDER_TYPES, index=ORDER_TYPES.index(d["type_of_order"]))
-            vehicle_type = st.selectbox("Vehicle Type", VEHICLE_TYPES, index=VEHICLE_TYPES.index(d["type_of_vehicle"]))
-            festival = st.selectbox("Festival", FESTIVAL_OPTIONS, index=FESTIVAL_OPTIONS.index(d["festival"]))
-            multiple_deliveries = st.slider("Multiple Deliveries", 0, 5, int(d["multiple_deliveries"]))
+            order_type = st.selectbox(
+                "Order Type", ORDER_TYPES, index=ORDER_TYPES.index(d["type_of_order"])
+            )
+            vehicle_type = st.selectbox(
+                "Vehicle Type", VEHICLE_TYPES, index=VEHICLE_TYPES.index(d["type_of_vehicle"])
+            )
+            festival = st.selectbox(
+                "Festival", FESTIVAL_OPTIONS, index=FESTIVAL_OPTIONS.index(d["festival"])
+            )
+            multiple_deliveries = st.slider(
+                "Multiple Deliveries", 0, 5, int(d["multiple_deliveries"])
+            )
             order_hour = st.slider("Order Hour (0-23)", 0, 23, int(d["order_hour"]))
-            order_dayofweek = st.slider("Day of Week (0=Mon, 6=Sun)", 0, 6, int(d["order_dayofweek"]))
+            order_dayofweek = st.slider(
+                "Day of Week (0=Mon, 6=Sun)", 0, 6, int(d["order_dayofweek"])
+            )
 
         submitted = st.form_submit_button("Predict ETA", type="primary", use_container_width=True)
 
@@ -147,19 +171,24 @@ with tab1:
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Predicted ETA", f"{result['predicted_eta_min']:.1f} min")
             m2.metric("API Latency", f"{result['latency_ms']:.1f} ms")
-            m3.metric("Restaurant Store", "Fallback" if result["used_restaurant_fallback"] else "Live Hit")
+            m3.metric(
+                "Restaurant Store", "Fallback" if result["used_restaurant_fallback"] else "Live Hit"
+            )
             m4.metric("Driver Store", "Fallback" if result["used_driver_fallback"] else "Live Hit")
         except requests.exceptions.RequestException as exc:
             st.info(
-                "Could not reach the ECS Fargate endpoint. For FinOps cost control, the ECS service "
-                "is scaled to 0 tasks when idle. Check the URL in the sidebar or watch the recorded demo in the README."
+                "Could not reach the ECS Fargate endpoint. For FinOps cost control, "
+                "the ECS service is scaled to 0 tasks when idle. Check the URL in the "
+                "sidebar or watch the recorded demo in the README."
             )
             st.caption(f"Details: {exc}")
 
 # --- TAB 2: Latency & Feature Inspector ---
 with tab2:
     if not st.session_state.history:
-        st.info("Run at least one prediction in Tab 1 to populate latency metrics and JSON inspection.")
+        st.info(
+            "Run at least one prediction in Tab 1 to populate latency metrics and JSON inspection."
+        )
     else:
         latencies = [h["response"]["latency_ms"] for h in st.session_state.history]
         fallbacks = [
